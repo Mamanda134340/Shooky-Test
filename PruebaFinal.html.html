@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Shooky Test - Test Vocacional</title>
+  <style>
+    :root{--bg:#0f1724;--card:#0b1220;--accent:#7c3aed;--muted:#94a3b8;--glass:rgba(255,255,255,0.04)}
+    *{box-sizing:border-box;font-family:Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial}
+    body{margin:0;background:linear-gradient(180deg,#071022 0%, #07142a 100%);color:#e6eef8;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+    .container{width:100%;max-width:980px;background:linear-gradient(180deg,rgba(255,255,255,0.02), rgba(255,255,255,0.01));border-radius:14px;padding:20px;box-shadow:0 8px 30px rgba(2,6,23,0.6)}
+    header{display:flex;align-items:center;gap:16px}
+    header h1{margin:0;font-size:20px}
+    .intro{margin-top:12px;color:var(--muted)}
+    .card{background:var(--card);padding:16px;border-radius:10px;margin-top:16px}
+    label{display:block;margin-bottom:6px;color:var(--muted);font-size:13px}
+    input[type=text], input[type=number]{width:100%;padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:inherit}
+    .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+    .btn{display:inline-block;padding:10px 14px;border-radius:8px;border:none;background:var(--accent);color:white;cursor:pointer}
+    .btn.ghost{background:transparent;border:1px solid rgba(255,255,255,0.04)}
+    .questions{margin-top:14px}
+    .q{padding:12px;border-radius:8px;background:var(--glass);display:flex;align-items:center;justify-content:space-between;gap:12px}
+    .q p{margin:0;font-size:15px}
+    .options{display:flex;gap:8px}
+    .pill{padding:8px 12px;border-radius:999px;border:1px solid rgba(255,255,255,0.06);cursor:pointer}
+    .pill.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+    .pager{display:flex;align-items:center;justify-content:space-between;margin-top:16px}
+    .progress{height:10px;background:rgba(255,255,255,0.04);border-radius:999px;overflow:hidden}
+    .progress > i{display:block;height:100%;background:linear-gradient(90deg,#8b5cf6,#06b6d4);width:0%}
+    .results{margin-top:16px}
+    table{width:100%;border-collapse:collapse}
+    td,th{padding:8px;border-bottom:1px dashed rgba(255,255,255,0.03);text-align:left}
+    .area-badge{display:inline-block;padding:6px 10px;border-radius:999px;background:rgba(255,255,255,0.03);font-weight:600}
+    footer{margin-top:12px;color:var(--muted);font-size:13px}
+    @media(max-width:720px){.grid{grid-template-columns:1fr} }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Shooky Test — Test Vocacional</h1>
+        <div class="intro">Completa el formulario inicial y responde las preguntas con "Me interesa" o "No me interesa". Al finalizar obtendrás tus dos áreas vocacionales principales.</div>
+      </div>
+    </header>
+
+    <div id="stage"></div>
+
+    <footer>
+      <small>Diseñado por Amanda Andrada, Margarita Leiva, Larissa Velázquez, alumnas del 3er Curso del Colegio Privado Benigno Gabriel Casaccia Bibolini.</small>
+    </footer>
+  </div>
+
+  <script>
+  // ----------------------------
+  // CONFIG - Cambia esto si quieres enviar los resultados a un script en tu servidor
+  const RESULT_ENDPOINT = 'https://script.google.com/macros/s/AKfycbyYjWhPNhZbV5rKjUSYGfrvBIp07V0O61AkKttFVkYMVaJjGw3KGO4S2JvNVMj6SRmm/exec';
+  // ----------------------------
+
+  // === Preguntas (copiadas desde el PDF) ===
+  const questions = [
+    "1. Diseñar programas de computación y explorar nuevas aplicaciones tecnológicas para uso del internet.",
+    "2. Criar, cuidar y tratar animales domésticos y de campo.",
+    "3. Investigar sobre áreas verdes, medioambiente y cambios climáticos.",
+    "4. Ilustrar, dibujar y animar digitalmente.",
+    "5. Seleccionar, capacitar y motivar al personal de una organización o empresa.",
+    "6. Realizar excavaciones para descubrir restos del pasado.",
+    "7. Resolver problemas de cálculo para construir un puente.",
+    "8. Diseñar cursos para enseñar a la gente sobre temas de salud e higiene.",
+    "9. Tocar un instrumento y componer música.",
+    "10. Planificar cuáles son las metas de una organización pública o privada a mediano y largo plazo.",
+    "11. Diseñar y planificar la producción masiva de artículos como muebles, autos, equipos de oficina, empaques y envases para alimentos y otros.",
+    "12. Diseñar logotipos y portadas de una revista.",
+    "13. Organizar eventos y atender a sus asistentes.",
+    "14. Atender la salud de personas enfermas.",
+    "15. Controlar ingresos y egresos de fondos y presentar el balance final de una institución.",
+    "16. Hacer experimentos con plantas (frutas, árboles, flores).",
+    "17. Concebir planos para viviendas, edificios y ciudadelas.",
+    "18. Investigar y probar nuevos productos farmacéuticos.",
+    "19. Hacer propuestas y formular estrategias para aprovechar las relaciones económicas entre dos países.",
+    "20. Pintar, hacer esculturas, ilustrar libros de arte, etcétera.",
+    "21. Elaborar campañas para introducir un nuevo producto al mercado.",
+    "22. Examinar y tratar los problemas visuales.",
+    "23. Defender a clientes individuales o empresas en juicios de diferente naturaleza.",
+    "24. Diseñar máquinas que puedan simular actividades humanas.",
+    "25. Investigar las causas y efectos de los trastornos emocionales.",
+    "26. Supervisar las ventas de un centro comercial.",
+    "27. Atender y realizar ejercicios a personas que tienen limitaciones físicas, problemas de lenguaje, etc.",
+    "28. Prepararse para ser modelo profesional.",
+    "29. Aconsejar a las personas sobre planes de ahorro e inversiones.",
+    "30. Elaborar mapas, planos e imágenes para el estudio y análisis de datos geográficos.",
+    "31. Diseñar juegos interactivos electrónicos para computadora.",
+    "32. Realizar el control de calidad de los alimentos.",
+    "33. Tener un negocio propio de tipo comercial.",
+    "34. Escribir artículos periodísticos, cuentos, novelas y otros.",
+    "35. Redactar guiones y libretos para un programa de televisión.",
+    "36. Organizar un plan de distribución y venta de un gran almacén.",
+    "37. Estudiar la diversidad cultural en el ámbito rural y urbano.",
+    "38. Gestionar y evaluar convenios internacionales de cooperación para el desarrollo social.",
+    "39. Crear campañas publicitarias.",
+    "40. Trabajar investigando la reproducción de peces, camarones y otros animales marinos.",
+    "41. Dedicarse a fabricar productos alimenticios de consumo masivo.",
+    "42. Gestionar y evaluar proyectos de desarrollo en una institución educativa y/o fundación.",
+    "43. Rediseñar y decorar espacios físicos en viviendas, oficinas y locales comerciales.",
+    "44. Administrar una empresa de turismo o agencias de viaje.",
+    "45. Aplicar métodos alternativos a la medicina tradicional, para atender personas con dolencias de diversa índole.",
+    "46. Diseñar ropa para niños, jóvenes y adultos.",
+    "47. Investigar organismos vivos para elaborar vacunas.",
+    "48. Manejar o hacerles mantenimiento a dispositivos tecnológicos en aviones, barcos, radares, etc.",
+    "49. Estudiar idiomas extranjeros actuales y antiguos — para hacer traducción.",
+    "50. Restaurar piezas y obras de arte.",
+    "51. Revisar y dar mantenimiento a artefactos eléctricos, electrónicos y computadoras.",
+    "52. Enseñar a niños de cero a cinco años.",
+    "53. Investigar o sondear nuevos mercados.",
+    "54. Atender la salud dental de las personas.",
+    "55. Tratar a niños, jóvenes y adultos con problemas psicológicos.",
+    "56. Crear estrategias de promoción y venta de nuevos productos nacionales en el mercado internacional.",
+    "57. Planificar y recomendar dietas para personas diabéticas o con sobrepeso.",
+    "58. Trabajar en una empresa petrolera en un cargo técnico como control de la producción.",
+    "59. Administrar una empresa (familiar, privada o pública).",
+    "60. Tener un taller de reparación y mantenimiento de carros, tractores, etcétera.",
+    "61. Ejecutar proyectos de extracción minera y metalúrgica.",
+    "62. Asistir a directivos de multinacionales con manejo de varios idiomas.",
+    "63. Diseñar programas educativos para niños con discapacidad.",
+    "64. Aplicar conocimientos de estadística en investigaciones en diversas áreas (social, administrativa, salud, etcétera).",
+    "65. Fotografiar hechos históricos, lugares significativos, rostros, paisajes para el área publicitaria, artística, periodística y social.",
+    "66. Trabajar en museos y bibliotecas nacionales e internacionales.",
+    "67. Ser parte de un grupo de teatro.",
+    "68. Producir cortometrajes, spots publicitarios, programas educativos, de ficción, etc.",
+    "69. Estudiar la influencia entre las corrientes marinas y el clima y sus consecuencias ecológicas.",
+    "70. Conocer las distintas religiones (su filosofía) y transmitirlas a la comunidad en general.",
+    "71. Asesorar a inversionistas en la compra de bienes y acciones en mercados nacionales e internacionales.",
+    "72. Estudiar grupos étnicos, sus costumbres, tradiciones, cultura y compartir sus vivencias.",
+    "73. Explorar el espacio sideral, los planetas, características y componentes.",
+    "74. Mejorar la imagen facial y corporal de las personas, aplicando diferentes técnicas.",
+    "75. Decorar jardines de casas y parques públicos.",
+    "76. Administrar y renovar menús de comidas en un hotel o restaurante.",
+    "77. Trabajar como presentador de televisión, locutor de radio y televisión, animador de programas culturales y concursos.",
+    "78. Diseñar y ejecutar programas de turismo.",
+    "79. Administrar ordenadamente (planificar) la ocupación del espacio físico de ciudades, países etc., utilizando imágenes de satélite, mapas.",
+    "80. Organizar, planificar y administrar centros educativos."
+  ];
+
+  // === Mapeo de cada pregunta a un área (I..V) ===
+  const questionToArea = [
+    'IV','V','V','I','III','II','IV','V','I','III', //1-10
+    'IV','I','II','V','III','V','IV','IV','III','I', //11-20
+    'III','V','II','IV','II','III','V','I','III','IV', //21-30
+    'I','V','III','II','I','III','II','II','I','V', //31-40
+    'IV','II','I','III','V','I','V','IV','II','I', //41-50
+    'IV','II','III','V','II','III','V','IV','III','IV', //51-60
+    'IV','III','II','IV','I','II','I','I','V','II', //61-70
+    'III','II','IV','V','I','V','I','II','IV','III' //71-80
+  ];
+
+  // === Definición de áreas y profesiones (resumen tomado del PDF) ===
+  const areas = {
+    'I': {name: 'Arte y creatividad', professions:[
+      'Diseño gráfico','Diseño de interiores','Diseño de modas','Artes plásticas','Fotografía','Producción audiovisual','Locución y publicidad','Actuación','Modelaje'
+    ]},
+    'II': {name: 'Ciencias sociales', professions:[
+      'Psicología','Trabajo social','Derecho','Periodismo','Relaciones internacionales','Gestión social','Antropología','Historia y geografía'
+    ]},
+    'III': {name: 'Economía y administración', professions:[
+      'Administración de empresas','Contabilidad','Marketing','Comercio exterior','Gestión financiera','Recursos humanos','Emprendimiento'
+    ]},
+    'IV': {name: 'Ciencias y Tecnología', professions:[
+      'Ingeniería en sistemas','Ingeniería civil','Arquitectura','Electrónica','Mecatrónica','Geología','Física','Astronomía'
+    ]},
+    'V': {name: 'Ciencias ecológicas, biológicas y salud', professions:[
+      'Medicina','Enfermería','Veterinaria','Biología','Farmacia','Nutrición','Tecnología ambiental','Agronomía'
+    ]}
+  };
+
+  // App state
+  let state = {name:'',age:'',course:'',school:'',answers: Array(questions.length).fill(null), page:0, perPage:10};
+
+  // Renderers
+  function render(){
+    const stage = document.getElementById('stage');
+    if(!state.name) return renderIntro();
+    renderQuestions();
+  }
+
+  function renderIntro(){
+    const stage = document.getElementById('stage');
+    stage.innerHTML = `
+      <div class="card">
+        <h3>Datos iniciales</h3>
+        <div style="margin-top:8px" class="grid">
+          <div>
+            <label>Nombre y apellidos</label>
+            <input id="name" type="text" placeholder="Ej: Kim Taelyn" />
+          </div>
+          <div>
+            <label>Edad</label>
+            <input id="age" type="number" min="14" max="20" placeholder="16 años" />
+          </div>
+          <div>
+            <label>Curso</label>
+            <input id="course" type="text" placeholder="Ej: 1er Año" />
+          </div>
+          <div>
+            <label>Colegio</label>
+            <input id="school" type="text" placeholder="Gabriel Casaccia" />
+          </div>
+        </div>
+        <div style="margin-top:12px;display:flex;gap:8px;justify-content:flex-end">
+          <button class="btn" id="startBtn">Comenzar el test</button>
+        </div>
+      </div>
+    `;
+    document.getElementById('startBtn').addEventListener('click', ()=>{
+      const name = document.getElementById('name').value.trim();
+      if(!name){alert('Por favor ingresa tu nombre.');return}
+      state.name = name;
+      state.age = document.getElementById('age').value;
+      state.course = document.getElementById('course').value;
+      state.school = document.getElementById('school').value;
+      state.page = 0;
+      renderQuestions();
+    });
+  }
+
+  function renderQuestions(){
+    const stage = document.getElementById('stage');
+    const start = state.page * state.perPage;
+    const end = Math.min(questions.length, start + state.perPage);
+
+    let html = `<div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div>
+          <strong>${state.name}</strong> ${state.age? '• '+state.age+' años':''} ${state.course? '• '+state.course:''}
+          <div style="color:var(--muted);font-size:13px">Responde con \"Me interesa\" si te atrae la actividad o \"No me interesa\" si no.</div>
+        </div>
+        <div style="text-align:right">
+          <div class="area-badge">Preguntas ${start+1} - ${end} / ${questions.length}</div>
+          <div style="margin-top:6px;color:var(--muted);font-size:13px">Página ${state.page+1} de ${Math.ceil(questions.length/state.perPage)}</div>
+        </div>
+      </div>
+      <div class="questions" id="qList">`;
+
+    for(let i=start;i<end;i++){
+      const ans = state.answers[i];
+      html += `<div class="q" data-index="${i}">
+        <p><strong>${i+1}.</strong> ${questions[i]}</p>
+        <div class="options">
+          <div class="pill ${ans===true? 'active':''}" data-val="1">Me interesa</div>
+          <div class="pill ${ans===false? 'active':''}" data-val="0">No me interesa</div>
+        </div>
+      </div>`;
+    }
+
+    html += `</div>
+      <div class="pager">
+        <div style="display:flex;gap:8px">
+          <button class="btn ghost" id="prevBtn" ${state.page===0? 'disabled':''}>Anterior</button>
+          <button class="btn ghost" id="nextBtn">Siguiente</button>
+        </div>
+        <div style="width:45%">
+          <div class="progress"><i style="width:${Math.round((state.answers.filter(a=>a!==null).length/questions.length)*100)}%"></i></div>
+        </div>
+      </div>
+    </div>`;
+
+    stage.innerHTML = html;
+
+    // Eventos botones
+    document.getElementById('prevBtn').addEventListener('click', ()=>{
+      if(state.page>0){
+        state.page--;
+        renderQuestions();
+      }
+    });
+
+    document.getElementById('nextBtn').addEventListener('click', ()=>{
+      // Validar que todas las preguntas de esta página están contestadas
+      const unanswered = [];
+      for(let i=start;i<end;i++){
+        if(state.answers[i]===null) unanswered.push(i+1);
+      }
+      if(unanswered.length>0){
+        alert('Por favor responde todas las preguntas de esta página. Preguntas: '+unanswered.join(', '));
+        return;
+      }
+      if(end === questions.length){
+        // Última página - mostrar resultados
+        renderResults();
+        enviarResultados();
+      } else {
+        state.page++;
+        renderQuestions();
+      }
+    });
+
+    // Evento para seleccionar opción
+    document.querySelectorAll('.q').forEach(q=>{
+      q.querySelectorAll('.pill').forEach(p=>{
+        p.addEventListener('click', ()=>{
+          const idx = +q.dataset.index;
+          const val = p.dataset.val==='1';
+          state.answers[idx] = val;
+          renderQuestions();
+        });
+      });
+    });
+  }
+
+  function renderResults(){
+    const stage = document.getElementById('stage');
+    // Contar respuestas positivas por área
+    const totals = {I:0,II:0,III:0,IV:0,V:0};
+    for(let i=0;i<questions.length;i++){
+      if(state.answers[i]) totals[questionToArea[i]]++;
+    }
+
+    // Obtener las 2 áreas con más respuestas positivas
+    let sortedAreas = Object.entries(totals).sort((a,b)=>b[1]-a[1]);
+    let topAreas = sortedAreas.slice(0,2);
+
+    let html = `<div class="card">
+      <h3>Resultados de ${state.name}</h3>
+      <table>
+        <thead>
+          <tr><th>Área</th><th>Total respuestas "Me interesa"</th></tr>
+        </thead>
+        <tbody>`;
+    for(let [area, count] of sortedAreas){
+      html += `<tr><td>${areas[area].name}</td><td>${count}</td></tr>`;
+    }
+    html += `</tbody></table>`;
+
+    html += `<h4>Tu área principal: <span style="color:#8b5cf6">${areas[topAreas[0][0]].name}</span></h4>
+      <p>Profesiones recomendadas:</p>
+      <ul>`;
+    for(let prof of areas[topAreas[0][0]].professions){
+      html += `<li>${prof}</li>`;
+    }
+    html += `</ul>`;
+
+    html += `<h4>Tu segunda área: <span style="color:#06b6d4">${areas[topAreas[1][0]].name}</span></h4>
+      <p>Profesiones recomendadas:</p>
+      <ul>`;
+    for(let prof of areas[topAreas[1][0]].professions){
+      html += `<li>${prof}</li>`;
+    }
+    html += `</ul>`;
+
+    html += `<button class="btn" id="restartBtn">Realizar nuevamente</button>`;
+
+    html += `</div>`;
+
+    stage.innerHTML = html;
+
+    document.getElementById('restartBtn').addEventListener('click', ()=>{
+      state = {name:'',age:'',course:'',school:'',answers: Array(questions.length).fill(null), page:0, perPage:10};
+      renderIntro();
+    });
+  }
+
+  // Enviar resultados al endpoint configurado
+  function enviarResultados(){
+    const data = {
+      name: state.name,
+      age: state.age,
+      course: state.course,
+      school: state.school,
+      answers: state.answers,
+      timestamp: new Date().toISOString()
+    };
+    fetch(RESULT_ENDPOINT, {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify(data)
+    }).then(res=>{
+      if(res.ok) console.log('Resultados enviados correctamente');
+      else console.warn('Error al enviar resultados');
+    }).catch(e=>{
+      console.warn('Error de red al enviar resultados', e);
+    });
+  }
+
+  // Inicio
+  renderIntro();
+  </script>
+</body>
+</html>
